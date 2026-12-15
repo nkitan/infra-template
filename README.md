@@ -12,7 +12,8 @@ Infrastructure-as-Code (Docker Compose) templates for self-hosted services:
 
 - One-command stacks per service (`docker compose up -d`)
 - PostgreSQL logical-replication setup between the two nodes, fronted by
-  Pgpool with a pgAdmin UI on port 8888
+  Pgpool with a pgAdmin UI on port 8888 (its login comes from `.env`:
+  `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`)
 - Keycloak with its own database (admin credentials via `.env`)
 - Prometheus/Grafana with provisioned config files; no `.env` needed for
   the monitoring stack (it references no `${…}` variables)
@@ -95,8 +96,11 @@ Validate a compose file before deploying (no containers are started):
 docker compose -f postgres-cluster/postgres-compose.yml config
 docker compose -f keycloak-cluster/keycloak-compose.yml config
 docker compose -f monitoring-cluster/monitoring-compose.yml config
-bash -n postgres-cluster/init-postgres1.sh postgres-cluster/init-postgres2.sh
+for f in postgres-cluster/init-postgres1.sh postgres-cluster/init-postgres2.sh; do bash -n "$f" || exit 1; done
 ```
+
+(The `bash -n` loop matters: passing several files to one `bash -n`
+invocation only checks the first.)
 
 ## License
 
