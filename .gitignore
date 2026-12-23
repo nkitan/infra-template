@@ -1,0 +1,8 @@
+# Local environment files (copy env.example to .env and fill in real values)
+keycloak-cluster/.env
+postgres-cluster/.env
+monitoring-cluster/.env
+
+# Runtime / local data
+*.log
+.DS_Store

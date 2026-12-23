@@ -45,13 +45,13 @@ cd infra-template
    # e.g. postgres-cluster, keycloak-cluster, monitoring-cluster
    ```
 
-2. For `postgres-cluster` and `keycloak-cluster`, edit the committed
-   `.env` template for that cluster and set the required credentials, IPs
-   etc. These `.env` files are templates — change every password before
-   deploying anywhere real. Compose will fail loudly if a required variable
-   is missing.
+2. For `postgres-cluster` and `keycloak-cluster`, copy the committed
+   `env.example` template to `.env` and set the required credentials, IPs
+   etc. `.env` is git-ignored; change every password before deploying
+   anywhere real. Compose will fail loudly if a required variable is missing.
 
    ```sh
+   cp env.example .env
    vim .env
    ```
 
@@ -90,10 +90,10 @@ A complete list of docker and docker-compose commands can be found [here](https:
 postgres-cluster/
 ├── postgres-compose.yml       # postgres1 + postgres2 + pgpool + pgadmin
 ├── init-postgres1.sh / init-postgres2.sh   # Replication setup on first boot
-└── .env                       # Credentials template (edit before use!)
+└── env.example                # Credentials template (copy to .env)
 keycloak-cluster/
 ├── keycloak-compose.yml
-└── .env                       # Credentials template (edit before use!)
+└── env.example                # Credentials template (copy to .env)
 monitoring-cluster/
 ├── monitoring-compose.yml
 ├── prometheus/prometheus.yml
@@ -112,7 +112,7 @@ bash scripts/verify.sh
 ```
 
 The script checks `bash -n` for both init scripts, verifies every variable
-referenced by a compose file exists in its `.env`, and runs
+referenced by a compose file exists in its `env.example` template, and runs
 `docker compose config` for each stack when Docker Compose is available.
 The individual checks are also:
 
