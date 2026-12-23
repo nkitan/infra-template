@@ -1,25 +1,33 @@
 services:
   prometheus:
-    image: prom/prometheus
+    image: prom/prometheus:v2.51.2
     container_name: prometheus
+    restart: unless-stopped
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
     ports:
-      - 9090:9090
-    restart: unless-stopped
+      - "9090:9090"
     volumes:
-      - ./prometheus:/etc/prometheus
+      - ./prometheus:/etc/prometheus:ro
       - prom_data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:10.4.2
     container_name: grafana
-    ports:
-      - 3000:3000
     restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=grafana
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-grafana}
     volumes:
-      - ./grafana:/etc/grafana/provisioning/datasources
+      - ./grafana:/etc/grafana/provisioning/datasources:ro
+      - grafana_data:/var/lib/grafana
+
 volumes:
   prom_data:
+  grafana_data:

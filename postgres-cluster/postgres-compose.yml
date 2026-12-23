@@ -1,11 +1,12 @@
 services:
   postgres1:
-    image: postgres:latest
+    image: postgres:16
     container_name: postgres1
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     ports:
       - "5432:5432"
     volumes:
@@ -17,16 +18,26 @@ services:
                -c max_replication_slots=5
                -c max_wal_senders=5
                -c listen_addresses='*'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     networks:
       - replication_network
 
   postgres2:
-    image: postgres:latest
+    image: postgres:16
     container_name: postgres2
+    restart: unless-stopped
+    depends_on:
+      postgres1:
+        condition: service_healthy
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     ports:
       - "5433:5432"
     volumes:
@@ -38,34 +49,51 @@ services:
                -c max_replication_slots=5
                -c max_wal_senders=5
                -c listen_addresses='*'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     networks:
       - replication_network
 
   pooler:
-    image: bitnami/pgpool:latest
+    image: bitnami/pgpool:4.5.0
     container_name: pgpool
+    restart: unless-stopped
+    depends_on:
+      postgres1:
+        condition: service_healthy
+      postgres2:
+        condition: service_healthy
     environment:
       PGPOOL_BACKEND_NODES: "0:postgres1:5432,1:postgres2:5432"
-      PGPOOL_SR_CHECK_USER: ${POSTGRES_USER}
-      PGPOOL_SR_CHECK_PASSWORD: ${POSTGRES_PASSWORD}
-      PGPOOL_POSTGRES_USERNAME: ${POSTGRES_USER}
-      PGPOOL_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      PGPOOL_ADMIN_USERNAME: ${PGPOOL_ADMIN_USERNAME}
-      PGPOOL_ADMIN_PASSWORD: ${PGPOOL_ADMIN_PASSWORD}
+      PGPOOL_SR_CHECK_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      PGPOOL_SR_CHECK_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      PGPOOL_SR_CHECK_DATABASE: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
+      PGPOOL_POSTGRES_USERNAME: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      PGPOOL_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      PGPOOL_POSTGRES_DATABASE: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
+      PGPOOL_ADMIN_USERNAME: ${PGPOOL_ADMIN_USERNAME:?PGPOOL_ADMIN_USERNAME must be set in .env}
+      PGPOOL_ADMIN_PASSWORD: ${PGPOOL_ADMIN_PASSWORD:?PGPOOL_ADMIN_PASSWORD must be set in .env}
     ports:
-      - "5434:5432" # Connect to pgpool:5434
+      - "5434:5432" # Connect to pgpool on 5434
     networks:
       - replication_network
-  
+
   pgadmin:
-    image: dpage/pgadmin4
+    image: dpage/pgadmin4:8.6
     container_name: pgadmin
     restart: always
+    depends_on:
+      postgres1:
+        condition: service_healthy
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@domain.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?PGADMIN_DEFAULT_EMAIL must be set in .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?PGADMIN_DEFAULT_PASSWORD must be set in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
     ports:
       - "8888:80"
     volumes:
